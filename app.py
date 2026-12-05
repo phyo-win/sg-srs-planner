@@ -30,6 +30,7 @@ class EvaluateRequest(BaseModel):
     other_personal_reliefs: float = Field(0.0, ge=0.0)
     will_be_sg_resident_at_retirement: bool = False
     has_other_sg_income_at_withdrawal: bool = False
+    retirement_other_taxable_income: float = Field(0.0, ge=0.0)
     expected_return_conservative: float = Field(0.055, ge=0.0, le=0.30)
     expected_return_base: float = Field(0.07, ge=0.0, le=0.30)
     expected_return_optimistic: float = Field(0.09, ge=0.0, le=0.30)

@@ -169,23 +169,45 @@
           </details>
         </div>
 
-        <!-- Step 5: Other SG Income at Withdrawal (Only relevant / helpful final check) -->
+        <!-- Step 5: Dynamic based on Scenario A (Leaving) vs Scenario B (Retiring in SG) -->
         <div id="step_5" class="step-pane hidden space-y-5">
-          <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Will you have other Singapore income when withdrawing?</h1>
-            <p class="text-sm text-slate-500 mt-1">Non-residents with no other SG income and withdrawals ≤ S$200k qualify for the 15% Form IR37B(1) concessionary rate instead of 24%.</p>
+          <!-- Scenario A: Non-Resident Withholding Check -->
+          <div id="step_5_leaving" class="space-y-5">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Will you have other Singapore income when withdrawing?</h1>
+              <p class="text-sm text-slate-500 mt-1">Non-residents with no other SG income and withdrawals ≤ S$200k qualify for the 15% Form IR37B(1) concessionary rate instead of 24%.</p>
+            </div>
+            <div class="grid grid-cols-1 gap-3">
+              <button type="button" onclick="selectChoice('other_income', false)" id="choice_other_no"
+                class="text-left p-4 rounded-2xl border-2 border-teal-600 bg-teal-50/50 transition">
+                <div class="font-semibold text-slate-900">No other Singapore-sourced income</div>
+                <p class="text-xs text-slate-600 mt-1">Eligible for 15% Form IR37B(1) withholding if total withdrawal ≤ S$200,000.</p>
+              </button>
+              <button type="button" onclick="selectChoice('other_income', true)" id="choice_other_yes"
+                class="text-left p-4 rounded-2xl border border-slate-200 bg-white hover:border-slate-300 transition">
+                <div class="font-semibold text-slate-900">Yes, I will have other SG income</div>
+                <p class="text-xs text-slate-600 mt-1">Standard 24% non-resident withholding rate applies.</p>
+              </button>
+            </div>
           </div>
-          <div class="grid grid-cols-1 gap-3">
-            <button type="button" onclick="selectChoice('other_income', false)" id="choice_other_no"
-              class="text-left p-4 rounded-2xl border-2 border-teal-600 bg-teal-50/50 transition">
-              <div class="font-semibold text-slate-900">No other Singapore-sourced income</div>
-              <p class="text-xs text-slate-600 mt-1">Eligible for 15% Form IR37B(1) withholding if total withdrawal ≤ S$200,000.</p>
-            </button>
-            <button type="button" onclick="selectChoice('other_income', true)" id="choice_other_yes"
-              class="text-left p-4 rounded-2xl border border-slate-200 bg-white hover:border-slate-300 transition">
-              <div class="font-semibold text-slate-900">Yes, I will have other SG income</div>
-              <p class="text-xs text-slate-600 mt-1">Standard 24% non-resident withholding rate applies.</p>
-            </button>
+
+          <!-- Scenario B: Estimated Yearly Taxable Income in Retirement -->
+          <div id="step_5_staying" class="hidden space-y-5">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Estimated yearly taxable income in retirement?</h1>
+              <p class="text-sm text-slate-500 mt-1">Over the 10-year SRS withdrawal window, rental or consulting income pushes the 50% taxable SRS withdrawal into higher progressive brackets. (Note: SG dividends are usually tax-exempt.)</p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Other Yearly Taxable Income in Retirement (S$)</label>
+              <input id="retirement_other_taxable_income" type="number" min="0" step="2000" value="0"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-medium focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="setRetIncome(0)" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 transition">S$0 (No other taxable)</button>
+              <button type="button" onclick="setRetIncome(24000)" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 transition">S$24,000/yr</button>
+              <button type="button" onclick="setRetIncome(48000)" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 transition">S$48,000/yr</button>
+              <button type="button" onclick="setRetIncome(80000)" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 transition">S$80,000/yr</button>
+            </div>
           </div>
         </div>
 
@@ -312,9 +334,18 @@
       }
     }
 
+    function setRetIncome(val) {
+      document.getElementById('retirement_other_taxable_income').value = val;
+    }
+
     function renderStep() {
       for (let i = 1; i <= totalSteps; i++) {
         document.getElementById(`step_${i}`).classList.toggle('hidden', i !== currentStep);
+      }
+      if (currentStep === 5) {
+        const isStay = state.will_be_sg_resident_at_retirement;
+        document.getElementById('step_5_leaving').classList.toggle('hidden', isStay);
+        document.getElementById('step_5_staying').classList.toggle('hidden', !isStay);
       }
       document.getElementById('step_label').textContent = `Question ${currentStep} of ${totalSteps}`;
       const pct = Math.round((currentStep / totalSteps) * 100);
@@ -365,6 +396,7 @@
         other_personal_reliefs: 0,
         will_be_sg_resident_at_retirement: state.will_be_sg_resident_at_retirement,
         has_other_sg_income_at_withdrawal: state.has_other_sg_income_at_withdrawal,
+        retirement_other_taxable_income: parseFloat(document.getElementById('retirement_other_taxable_income').value) || 0,
         expected_return_conservative: (parseFloat(document.getElementById('expected_return_conservative').value) || 5.5) / 100,
         expected_return_base: (parseFloat(document.getElementById('expected_return_base').value) || 7.0) / 100,
         expected_return_optimistic: (parseFloat(document.getElementById('expected_return_optimistic').value) || 9.0) / 100,

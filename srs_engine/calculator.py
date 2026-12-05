@@ -29,6 +29,7 @@ class SRSInputs:
     other_personal_reliefs: float = 0.0
     will_be_sg_resident_at_retirement: bool = False
     has_other_sg_income_at_withdrawal: bool = False
+    retirement_other_taxable_income: float = 0.0
     expected_return_conservative: float = 0.055
     expected_return_base: float = 0.07
     expected_return_optimistic: float = 0.09
@@ -138,17 +139,24 @@ def _evaluate_scenario(name: str, market_return: float, inp: SRSInputs) -> Scena
     qualifies_ir37b1 = False
 
     if inp.will_be_sg_resident_at_retirement:
+        other_ret_inc = max(0.0, inp.retirement_other_taxable_income)
         if qualifies_10yr:
-            # 10-year staggered withdrawal (50% taxable each year)
+            # 10-year staggered withdrawal (50% taxable each year), incremental tax above other retirement income
             annual_draw = final_srs / 10.0
             annual_taxable = 0.50 * annual_draw
-            annual_exit_tax = calculate_sg_resident_tax(annual_taxable)
+            annual_exit_tax = (
+                calculate_sg_resident_tax(other_ret_inc + annual_taxable)
+                - calculate_sg_resident_tax(other_ret_inc)
+            )
             exit_tax_withheld = 0.0
             exit_final_tax = annual_exit_tax * 10.0
         else:
             penalty = EARLY_WITHDRAWAL_PENALTY_RATE * final_srs
             exit_tax_withheld = 0.0
-            exit_final_tax = calculate_sg_resident_tax(final_srs)
+            exit_final_tax = (
+                calculate_sg_resident_tax(other_ret_inc + final_srs)
+                - calculate_sg_resident_tax(other_ret_inc)
+            )
     else:
         # Non-resident at withdrawal
         taxable_fraction = 0.50 if qualifies_10yr else 1.00

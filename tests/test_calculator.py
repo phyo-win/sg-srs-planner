@@ -100,6 +100,26 @@ class TestSRSCalculator(unittest.TestCase):
             res_leave.scenarios[1].pv_net_tax_savings,
         )
 
+    def test_resident_retirement_other_income_increases_exit_tax(self):
+        no_other = evaluate_srs_strategy(SRSInputs(
+            annual_contribution=20_000,
+            contribution_years=10,
+            annual_chargeable_income=180_000,
+            will_be_sg_resident_at_retirement=True,
+            retirement_other_taxable_income=0.0,
+        ))
+        with_rental = evaluate_srs_strategy(SRSInputs(
+            annual_contribution=20_000,
+            contribution_years=10,
+            annual_chargeable_income=180_000,
+            will_be_sg_resident_at_retirement=True,
+            retirement_other_taxable_income=60_000.0,
+        ))
+        self.assertGreater(
+            with_rental.scenarios[1].exit_final_tax_liability,
+            no_other.scenarios[1].exit_final_tax_liability,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
