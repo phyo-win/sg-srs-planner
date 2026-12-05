@@ -55,6 +55,7 @@ class ScenarioResult:
     withholding_rate_applied: float
     qualifies_for_10yr_concession: bool
     qualifies_for_ir37b1_15pct: bool
+    verdict: str
 
 
 @dataclass
@@ -174,6 +175,13 @@ def _evaluate_scenario(name: str, market_return: float, inp: SRSInputs) -> Scena
     net_wealth_adv = srs_after_tax - post_tax_brokerage
     pv_net_wealth_adv = net_wealth_adv / ((1.0 + inp.discount_rate) ** holding_years)
 
+    if pv_net_wealth_adv > 0 and pv_net_tax_savings > 0:
+        scen_verdict = "CONTRIBUTE" if qualifies_10yr else "CONDITIONAL"
+    elif pv_net_tax_savings > 0 and pv_net_wealth_adv <= 0:
+        scen_verdict = "CONDITIONAL"
+    else:
+        scen_verdict = "SKIP"
+
     return ScenarioResult(
         name=name,
         annual_return=market_return,
@@ -193,6 +201,7 @@ def _evaluate_scenario(name: str, market_return: float, inp: SRSInputs) -> Scena
         withholding_rate_applied=wht_rate,
         qualifies_for_10yr_concession=qualifies_10yr,
         qualifies_for_ir37b1_15pct=qualifies_ir37b1,
+        verdict=scen_verdict,
     )
 
 
