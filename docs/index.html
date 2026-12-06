@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SG SRS Planner — Guided Decision Tool</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #F4F6F9; color: #0F172A; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-2xl mx-auto px-5 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span>
+        <span class="font-bold text-slate-900 text-sm sm:text-base">SG SRS Planner</span>
+      </div>
+      <span class="text-xs font-medium text-slate-500">For EP Holders Without CPF</span>
+    </div>
+  </header>
+
+  <main class="flex-1 flex items-start justify-center px-4 py-8 sm:py-12">
+    <div class="w-full max-w-2xl">
+
+      <!-- QUESTIONNAIRE VIEW -->
+      <div id="wizard_view" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+        <div class="space-y-2">
+          <div class="flex justify-between text-xs font-medium text-slate-500">
+            <span id="step_label">Question 1 of 5</span>
+            <span id="step_pct">20%</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="progress_bar" class="h-full bg-teal-600 rounded-full transition-all duration-300" style="width: 20%"></div>
+          </div>
+        </div>
+
+        <!-- Step 1 -->
+        <div id="step_1" class="step-pane space-y-5">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Where do you plan to be at retirement?</h1>
+            <p class="text-sm text-slate-500 mt-1">This determines whether non-resident withholding tax (15% or 24%) or resident staggered tax applies.</p>
+          </div>
+          <div class="grid grid-cols-1 gap-3">
+            <button type="button" onclick="selectChoice('scenario', 'leaving')" id="choice_leaving"
+              class="text-left p-4 rounded-2xl border-2 border-teal-600 bg-teal-50/50 transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold text-slate-900">A) EP Leaving Singapore</span>
+                <span class="text-xs font-semibold text-teal-700 bg-teal-100 px-2.5 py-0.5 rounded-full">Non-Resident</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1">One-time withdrawal (0% penalty after 10 years; 15% Form IR37B(1) or 24% withholding).</p>
+            </button>
+            <button type="button" onclick="selectChoice('scenario', 'staying')" id="choice_staying"
+              class="text-left p-4 rounded-2xl border border-slate-200 bg-white hover:border-slate-300 transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold text-slate-900">B) EP Retiring in Singapore</span>
+                <span class="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full">Tax Resident</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1">Stagger withdrawals over 10 years at Singapore resident progressive tax rates.</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div id="step_2" class="step-pane hidden space-y-5">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">What is your current SRS account balance?</h1>
+            <p class="text-sm text-slate-500 mt-1">Leave at S$0 if you haven't opened an SRS account yet.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Current SRS Balance (S$)</label>
+              <input id="current_srs_balance" type="number" min="0" step="1000" value="0"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-medium focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Years Since 1st SRS Deposit</label>
+              <input id="years_since_first_contribution" type="number" min="0" max="40" value="0"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-medium focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+          </div>
+          <div class="space-y-2">
+            <label class="block text-xs font-semibold text-slate-600">Is your current SRS balance invested?</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button type="button" onclick="selectChoice('curr_invested', true)" id="choice_curr_yes"
+                class="text-left p-3.5 rounded-xl border-2 border-teal-600 bg-teal-50/50 transition">
+                <div class="text-sm font-semibold text-slate-900">Yes, it's invested</div>
+                <div class="text-xs text-slate-500 mt-0.5">Compounds at market return</div>
+              </button>
+              <button type="button" onclick="selectChoice('curr_invested', false)" id="choice_curr_no"
+                class="text-left p-3.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition">
+                <div class="text-sm font-semibold text-slate-900">No, sitting in cash</div>
+                <div class="text-xs text-slate-500 mt-0.5">Earns 0.05% p.a. bank rate</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div id="step_3" class="step-pane hidden space-y-5">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">How much do you plan to contribute?</h1>
+            <p class="text-sm text-slate-500 mt-1">Foreigners (EP holders) can contribute up to S$35,700 per year.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Annual Contribution (S$)</label>
+              <input id="annual_contribution" type="number" min="0" max="35700" step="500" value="15000"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-medium focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">For How Many Years?</label>
+              <input id="contribution_years" type="number" min="1" max="40" value="10"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-medium focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+          </div>
+          <div class="space-y-2">
+            <label class="block text-xs font-semibold text-slate-600">Will you invest your new SRS contributions?</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button type="button" onclick="selectChoice('fut_invested', true)" id="choice_fut_yes"
+                class="text-left p-3.5 rounded-xl border-2 border-teal-600 bg-teal-50/50 transition">
+                <div class="text-sm font-semibold text-slate-900">Yes, invest them</div>
+                <div class="text-xs text-slate-500 mt-0.5">ETFs / unit trusts / T-bills</div>
+              </button>
+              <button type="button" onclick="selectChoice('fut_invested', false)" id="choice_fut_no"
+                class="text-left p-3.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition">
+                <div class="text-sm font-semibold text-slate-900">No, keep as cash</div>
+                <div class="text-xs text-slate-500 mt-0.5">0.05% p.a. bank interest</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 4 -->
+        <div id="step_4" class="step-pane hidden space-y-5">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">What is your annual taxable income?</h1>
+            <p class="text-sm text-slate-500 mt-1">Used to calculate your exact upfront Singapore income tax savings.</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Annual Chargeable Income (S$)</label>
+            <input id="annual_chargeable_income" type="number" min="0" step="5000" value="160000"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-medium focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <details class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <summary class="text-xs font-semibold text-slate-700 cursor-pointer">Customize Return &amp; Discount Rates (Defaults: 5.5% / 7.0% / 9.0%)</summary>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
+              <div>
+                <label class="block text-[11px] font-medium text-slate-600 mb-1">Conservative %</label>
+                <input id="expected_return_conservative" type="number" step="0.5" value="5.5" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-600 mb-1">Base %</label>
+                <input id="expected_return_base" type="number" step="0.5" value="7.0" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-600 mb-1">Optimistic %</label>
+                <input id="expected_return_optimistic" type="number" step="0.5" value="9.0" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-600 mb-1">Discount %</label>
+                <input id="discount_rate" type="number" step="0.5" value="3.0" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm" />
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Step 5 (Dynamic) -->
+        <div id="step_5" class="step-pane hidden space-y-5">
+          <div id="step_5_leaving" class="space-y-5">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Will you have other Singapore income when withdrawing?</h1>
+              <p class="text-sm text-slate-500 mt-1">Non-residents with no other SG income and withdrawals ≤ S$200k qualify for the 15% Form IR37B(1) concessionary rate instead of 24%.</p>
+            </div>
+            <div class="grid grid-cols-1 gap-3">
+              <button type="button" onclick="selectChoice('other_income', false)" id="choice_other_no"
+                class="text-left p-4 rounded-2xl border-2 border-teal-600 bg-teal-50/50 transition">
+                <div class="font-semibold text-slate-900">No other Singapore-sourced income</div>
+                <p class="text-xs text-slate-600 mt-1">Eligible for 15% Form IR37B(1) withholding if total withdrawal ≤ S$200,000.</p>
+              </button>
+              <button type="button" onclick="selectChoice('other_income', true)" id="choice_other_yes"
+                class="text-left p-4 rounded-2xl border border-slate-200 bg-white hover:border-slate-300 transition">
+                <div class="font-semibold text-slate-900">Yes, I will have other SG income</div>
+                <p class="text-xs text-slate-600 mt-1">Standard 24% non-resident withholding rate applies.</p>
+              </button>
+            </div>
+          </div>
+
+          <div id="step_5_staying" class="hidden space-y-5">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Estimated yearly taxable income in retirement?</h1>
+              <p class="text-sm text-slate-500 mt-1">Over the 10-year SRS withdrawal window, rental or consulting income pushes the 50% taxable SRS withdrawal into higher progressive brackets.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Other Yearly Taxable Income in Retirement (S$)</label>
+              <input id="retirement_other_taxable_income" type="number" min="0" step="2000" value="0"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-medium focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="setRetIncome(0)" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 transition">S$0</button>
+              <button type="button" onclick="setRetIncome(24000)" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 transition">S$24,000/yr</button>
+              <button type="button" onclick="setRetIncome(48000)" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 transition">S$48,000/yr</button>
+              <button type="button" onclick="setRetIncome(80000)" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 transition">S$80,000/yr</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+          <button id="btn_back" type="button" onclick="prevStep()" class="invisible px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+            ← Back
+          </button>
+          <button id="btn_next" type="button" onclick="nextStep()" class="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 transition">
+            Next →
+          </button>
+        </div>
+      </div>
+
+      <!-- RESULTS VIEW -->
+      <div id="results_view" class="hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <button type="button" onclick="editAnswers()" class="text-xs font-semibold text-slate-600 hover:text-slate-900">
+            ← Edit Answers
+          </button>
+          <span id="scenario_pill" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-200 text-slate-700"></span>
+        </div>
+
+        <div class="bg-slate-900 text-white rounded-3xl p-6 sm:p-7 shadow-md space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="verdict_badge" class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full border"></span>
+            <span class="text-xs text-slate-300">
+              Marginal Tax: <strong id="marginal_rate" class="text-white"></strong> •
+              Saves <strong id="annual_tax_saved" class="text-teal-300"></strong>/yr
+            </span>
+          </div>
+          <h2 id="verdict_headline" class="text-xl sm:text-2xl font-bold leading-snug"></h2>
+          <ul id="verdict_reasons" class="text-sm text-slate-300 space-y-1 list-disc list-inside"></ul>
+          <div id="warnings_box" class="hidden rounded-xl bg-amber-500/15 border border-amber-400/30 p-3 text-xs text-amber-200 space-y-1"></div>
+        </div>
+
+        <div class="bg-white rounded-3xl border-2 border-teal-600 p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Base Case Projection</span>
+              <h3 id="base_title" class="text-lg font-bold text-slate-900">7.0% Annual Return</h3>
+            </div>
+            <span class="text-xs font-semibold bg-teal-50 text-teal-700 px-3 py-1 rounded-full">Primary Estimate</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 pt-1">
+            <div class="p-4 rounded-2xl bg-slate-50">
+              <div class="text-xs text-slate-500">PV of Net Tax Savings</div>
+              <div id="base_pv_tax" class="text-2xl font-bold text-teal-700 mt-0.5"></div>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50">
+              <div class="text-xs text-slate-500">PV Wealth Edge vs. Post-Tax</div>
+              <div id="base_pv_edge" class="text-2xl font-bold text-slate-900 mt-0.5"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 pt-2 border-t border-slate-100 text-xs">
+            <div>
+              <div class="text-slate-500">Final SRS Balance</div>
+              <div id="base_final" class="font-semibold text-slate-900 mt-0.5"></div>
+            </div>
+            <div>
+              <div class="text-slate-500">Exit Tax Liability</div>
+              <div id="base_exit_tax" class="font-semibold text-slate-900 mt-0.5"></div>
+            </div>
+            <div>
+              <div class="text-slate-500">Withholding / Rule</div>
+              <div id="base_wht" class="font-semibold text-slate-900 mt-0.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 px-1">Sensitivity Check (Conservative &amp; Optimistic)</div>
+          <div id="alt_cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div class="text-center pt-2">
+          <button id="btn_flip_path" type="button" onclick="flipPath()" class="text-xs font-semibold text-teal-700 hover:underline"></button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    const SG_BRACKETS = [
+      [20000, 0.00], [30000, 0.02], [40000, 0.035], [80000, 0.07],
+      [120000, 0.115], [160000, 0.15], [200000, 0.18], [240000, 0.19],
+      [280000, 0.195], [320000, 0.20], [500000, 0.22], [1000000, 0.23],
+      [Infinity, 0.24],
+    ];
+    const FOREIGNER_SRS_CAP = 35700;
+    const RELIEF_CAP = 80000;
+    const UNINVESTED_RATE = 0.0005;
+    const NR_STD_WHT = 0.24;
+    const NR_CONC_WHT = 0.15;
+    const IR37B1_LIMIT = 200000;
+    const EARLY_PENALTY = 0.05;
+
+    function calcResidentTax(income) {
+      if (income <= 0) return 0;
+      let tax = 0, prev = 0;
+      for (const [upper, rate] of SG_BRACKETS) {
+        if (income <= prev) break;
+        tax += (Math.min(income, upper) - prev) * rate;
+        prev = upper;
+      }
+      return Math.round(tax * 100) / 100;
+    }
+
+    function getMarginalRate(income) {
+      if (income <= 0) return 0;
+      for (const [upper, rate] of SG_BRACKETS) {
+        if (income <= upper) return rate;
+      }
+      return 0.24;
+    }
+
+    function calcUpfrontSavings(income, srsContrib, otherReliefs = 0) {
+      if (income <= 0 || srsContrib <= 0) return [0, 0];
+      const capped = Math.min(srsContrib, FOREIGNER_SRS_CAP);
+      const room = Math.max(0, RELIEF_CAP - Math.max(0, otherReliefs));
+      const eff = Math.min(capped, room);
+      const saved = calcResidentTax(income) - calcResidentTax(Math.max(0, income - eff));
+      return [Math.round(saved * 100) / 100, Math.round(eff * 100) / 100];
+    }
+
+    function compoundBalance(initBal, initRate, annualContrib, contribYears, contribRate, totalYears) {
+      const initPart = initBal * Math.pow(1 + initRate, totalYears);
+      let contribPart = 0;
+      for (let y = 1; y <= contribYears; y++) {
+        const yrs = Math.max(0, totalYears - y + 1);
+        contribPart += annualContrib * Math.pow(1 + contribRate, yrs);
+      }
+      return initPart + contribPart;
+    }
+
+    function evalScenario(name, r, inp) {
+      const holdingYears = Math.max(1, inp.total_holding_years || inp.contribution_years);
+      const contribYears = Math.min(Math.max(0, inp.contribution_years), holdingYears);
+      const cappedContrib = Math.min(Math.max(0, inp.annual_contribution), FOREIGNER_SRS_CAP);
+      const [annualSaved] = calcUpfrontSavings(inp.annual_chargeable_income, cappedContrib, 0);
+
+      const currRate = inp.is_current_balance_invested ? r : UNINVESTED_RATE;
+      const futRate = inp.invest_future_contributions ? r : UNINVESTED_RATE;
+
+      const finalSrs = compoundBalance(
+        Math.max(0, inp.current_srs_balance), currRate,
+        cappedContrib, contribYears, futRate, holdingYears
+      );
+      const postTaxAnnual = Math.max(0, cappedContrib - annualSaved);
+      const postTaxBrok = compoundBalance(
+        Math.max(0, inp.current_srs_balance), r,
+        postTaxAnnual, contribYears, r, holdingYears
+      );
+
+      const ageAtExit = inp.years_since_first_contribution + holdingYears;
+      const qual10yr = ageAtExit >= 10;
+
+      let penalty = 0, whtRate = 0, qualIR37B1 = false, exitFinalTax = 0;
+
+      if (inp.will_be_sg_resident_at_retirement) {
+        const otherRet = Math.max(0, inp.retirement_other_taxable_income);
+        if (qual10yr) {
+          const annualTaxable = 0.50 * (finalSrs / 10.0);
+          const annualTax = calcResidentTax(otherRet + annualTaxable) - calcResidentTax(otherRet);
+          exitFinalTax = annualTax * 10.0;
+        } else {
+          penalty = EARLY_PENALTY * finalSrs;
+          exitFinalTax = calcResidentTax(otherRet + finalSrs) - calcResidentTax(otherRet);
+        }
+      } else {
+        const taxableFrac = qual10yr ? 0.50 : 1.00;
+        if (!qual10yr) penalty = EARLY_PENALTY * finalSrs;
+        const taxableAmt = taxableFrac * finalSrs;
+        qualIR37B1 = (finalSrs <= IR37B1_LIMIT) && (!inp.has_other_sg_income_at_withdrawal);
+        whtRate = qualIR37B1 ? NR_CONC_WHT : NR_STD_WHT;
+        exitFinalTax = Math.max(NR_CONC_WHT * taxableAmt, calcResidentTax(taxableAmt));
+      }
+
+      let pvUpfront = 0;
+      for (let t = 0; t < contribYears; t++) {
+        pvUpfront += annualSaved / Math.pow(1 + inp.discount_rate, t);
+      }
+      const pvExit = (exitFinalTax + penalty) / Math.pow(1 + inp.discount_rate, holdingYears);
+      const pvNetTax = pvUpfront - pvExit;
+
+      const srsAfterTax = finalSrs - exitFinalTax - penalty;
+      const netEdge = srsAfterTax - postTaxBrok;
+      const pvNetEdge = netEdge / Math.pow(1 + inp.discount_rate, holdingYears);
+
+      let verdict = 'SKIP';
+      if (pvNetEdge > 0 && pvNetTax > 0) verdict = qual10yr ? 'CONTRIBUTE' : 'CONDITIONAL';
+      else if (pvNetTax > 0 && pvNetEdge <= 0) verdict = 'CONDITIONAL';
+
+      return {
+        name, annual_return: r, final_srs_balance: finalSrs,
+        exit_final_tax_liability: exitFinalTax, early_withdrawal_penalty: penalty,
+        pv_net_tax_savings: pvNetTax, pv_net_wealth_advantage: pvNetEdge,
+        withholding_rate_applied: whtRate, qualifies_for_10yr_concession: qual10yr,
+        qualifies_for_ir37b1_15pct: qualIR37B1, verdict,
+      };
+    }
+
+    function evaluateSRS(inp) {
+      const capped = Math.min(Math.max(0, inp.annual_contribution), FOREIGNER_SRS_CAP);
+      const [annualSaved] = calcUpfrontSavings(inp.annual_chargeable_income, capped, 0);
+      const marginalRate = getMarginalRate(inp.annual_chargeable_income);
+      const scenarios = [
+        evalScenario('Conservative', inp.expected_return_conservative, inp),
+        evalScenario('Base', inp.expected_return_base, inp),
+        evalScenario('Optimistic', inp.expected_return_optimistic, inp),
+      ];
+      const base = scenarios[1];
+      const reasons = [], warnings = [];
+
+      if (!inp.is_current_balance_invested && inp.current_srs_balance > 0) {
+        warnings.push(`Your current SRS balance (S$${Math.round(inp.current_srs_balance).toLocaleString()}) is uninvested at 0.05% p.a. Invest it to avoid cash drag.`);
+      }
+      if (!inp.invest_future_contributions) {
+        warnings.push('Future SRS contributions are set to uninvested (0.05% p.a.), which erodes returns vs. investing post-tax cash.');
+      }
+      if (!base.qualifies_for_10yr_concession) {
+        warnings.push('Holding period < 10 years triggers a 5% early withdrawal penalty and 100% taxation.');
+      } else if (!inp.will_be_sg_resident_at_retirement && !base.qualifies_for_ir37b1_15pct) {
+        warnings.push('Projected SRS balance exceeds S$200,000 (or you have other SG income), so 24% standard withholding applies instead of the 15% Form IR37B(1) concession.');
+      }
+
+      let verdict = base.verdict, headline = '';
+      if (base.pv_net_wealth_advantage > 0 && base.pv_net_tax_savings > 0) {
+        headline = base.qualifies_for_10yr_concession
+          ? `Contribute to SRS — Base case adds S$${Math.round(base.pv_net_wealth_advantage).toLocaleString()} in PV net wealth.`
+          : 'Hold at least 10 years, otherwise skip SRS.';
+        reasons.push(`Your ${(marginalRate * 100).toFixed(1)}% marginal tax bracket saves S$${Math.round(annualSaved).toLocaleString()}/year upfront.`);
+        reasons.push(`Base case PV of net tax savings is S$${Math.round(base.pv_net_tax_savings).toLocaleString()}.`);
+      } else if (base.pv_net_tax_savings > 0) {
+        headline = 'Borderline — invest SRS funds or keep exit balance ≤ S$200,000.';
+        reasons.push('Tax arbitrage is positive, but uninvested cash drag or high exit tax reduces net wealth.');
+      } else {
+        headline = 'Skip SRS — investing post-tax cash outperforms in the Base case.';
+        reasons.push(`Your ${(marginalRate * 100).toFixed(1)}% marginal tax rate does not outweigh the exit tax/penalty.`);
+      }
+
+      return { verdict, headline, reasons, warnings, marginal_tax_rate: marginalRate, annual_tax_savings: annualSaved, scenarios };
+    }
+
+    const fmt = (n) => 'S$' + Math.round(n).toLocaleString('en-US');
+    let currentStep = 1;
+    const totalSteps = 5;
+    const state = {
+      will_be_sg_resident_at_retirement: false,
+      is_current_balance_invested: true,
+      invest_future_contributions: true,
+      has_other_sg_income_at_withdrawal: false,
+    };
+
+    function setActiveBtn(activeId, inactiveIds) {
+      const a = document.getElementById(activeId);
+      a.className = a.className.replace('border border-slate-200 bg-white hover:border-slate-300', 'border-2 border-teal-600 bg-teal-50/50');
+      inactiveIds.forEach(id => {
+        const el = document.getElementById(id);
+        el.className = el.className.replace('border-2 border-teal-600 bg-teal-50/50', 'border border-slate-200 bg-white hover:border-slate-300');
+      });
+    }
+
+    function selectChoice(group, val) {
+      if (group === 'scenario') {
+        state.will_be_sg_resident_at_retirement = (val === 'staying');
+        setActiveBtn(val === 'leaving' ? 'choice_leaving' : 'choice_staying', [val === 'leaving' ? 'choice_staying' : 'choice_leaving']);
+      } else if (group === 'curr_invested') {
+        state.is_current_balance_invested = val;
+        setActiveBtn(val ? 'choice_curr_yes' : 'choice_curr_no', [val ? 'choice_curr_no' : 'choice_curr_yes']);
+      } else if (group === 'fut_invested') {
+        state.invest_future_contributions = val;
+        setActiveBtn(val ? 'choice_fut_yes' : 'choice_fut_no', [val ? 'choice_fut_no' : 'choice_fut_yes']);
+      } else if (group === 'other_income') {
+        state.has_other_sg_income_at_withdrawal = val;
+        setActiveBtn(val ? 'choice_other_yes' : 'choice_other_no', [val ? 'choice_other_no' : 'choice_other_yes']);
+      }
+    }
+
+    function setRetIncome(val) {
+      document.getElementById('retirement_other_taxable_income').value = val;
+    }
+
+    function renderStep() {
+      for (let i = 1; i <= totalSteps; i++) {
+        document.getElementById(`step_${i}`).classList.toggle('hidden', i !== currentStep);
+      }
+      if (currentStep === 5) {
+        const isStay = state.will_be_sg_resident_at_retirement;
+        document.getElementById('step_5_leaving').classList.toggle('hidden', isStay);
+        document.getElementById('step_5_staying').classList.toggle('hidden', !isStay);
+      }
+      document.getElementById('step_label').textContent = `Question ${currentStep} of ${totalSteps}`;
+      const pct = Math.round((currentStep / totalSteps) * 100);
+      document.getElementById('step_pct').textContent = `${pct}%`;
+      document.getElementById('progress_bar').style.width = `${pct}%`;
+      document.getElementById('btn_back').classList.toggle('invisible', currentStep === 1);
+      document.getElementById('btn_next').textContent = currentStep === totalSteps ? 'See Recommendation →' : 'Next →';
+    }
+
+    function nextStep() {
+      if (currentStep < totalSteps) { currentStep++; renderStep(); }
+      else submitQuestionnaire();
+    }
+
+    function prevStep() {
+      if (currentStep > 1) { currentStep--; renderStep(); }
+    }
+
+    function editAnswers() {
+      document.getElementById('results_view').classList.add('hidden');
+      document.getElementById('wizard_view').classList.remove('hidden');
+    }
+
+    function flipPath() {
+      state.will_be_sg_resident_at_retirement = !state.will_be_sg_resident_at_retirement;
+      selectChoice('scenario', state.will_be_sg_resident_at_retirement ? 'staying' : 'leaving');
+      submitQuestionnaire();
+    }
+
+    function submitQuestionnaire() {
+      const contribYears = parseInt(document.getElementById('contribution_years').value, 10) || 10;
+      const payload = {
+        current_srs_balance: parseFloat(document.getElementById('current_srs_balance').value) || 0,
+        is_current_balance_invested: state.is_current_balance_invested,
+        annual_contribution: parseFloat(document.getElementById('annual_contribution').value) || 0,
+        contribution_years: contribYears,
+        invest_future_contributions: state.invest_future_contributions,
+        years_since_first_contribution: parseInt(document.getElementById('years_since_first_contribution').value, 10) || 0,
+        total_holding_years: contribYears,
+        annual_chargeable_income: parseFloat(document.getElementById('annual_chargeable_income').value) || 0,
+        will_be_sg_resident_at_retirement: state.will_be_sg_resident_at_retirement,
+        has_other_sg_income_at_withdrawal: state.has_other_sg_income_at_withdrawal,
+        retirement_other_taxable_income: parseFloat(document.getElementById('retirement_other_taxable_income').value) || 0,
+        expected_return_conservative: (parseFloat(document.getElementById('expected_return_conservative').value) || 5.5) / 100,
+        expected_return_base: (parseFloat(document.getElementById('expected_return_base').value) || 7.0) / 100,
+        expected_return_optimistic: (parseFloat(document.getElementById('expected_return_optimistic').value) || 9.0) / 100,
+        discount_rate: (parseFloat(document.getElementById('discount_rate').value) || 3.0) / 100,
+      };
+      renderResults(evaluateSRS(payload));
+    }
+
+    function renderResults(data) {
+      document.getElementById('wizard_view').classList.add('hidden');
+      document.getElementById('results_view').classList.remove('hidden');
+
+      const isStay = state.will_be_sg_resident_at_retirement;
+      document.getElementById('scenario_pill').textContent = isStay ? 'Scenario B: EP Retiring in SG' : 'Scenario A: EP Leaving SG';
+      document.getElementById('btn_flip_path').textContent = isStay
+        ? 'Compare with Scenario A: EP Leaving Singapore →'
+        : 'Compare with Scenario B: EP Retiring in Singapore →';
+
+      const badge = document.getElementById('verdict_badge');
+      badge.textContent = data.verdict;
+      badge.className = 'text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full border ' + (
+        data.verdict === 'CONTRIBUTE'
+          ? 'bg-teal-500/20 text-teal-300 border-teal-400/40'
+          : data.verdict === 'CONDITIONAL'
+          ? 'bg-amber-500/20 text-amber-300 border-amber-400/40'
+          : 'bg-rose-500/20 text-rose-300 border-rose-400/40'
+      );
+
+      document.getElementById('marginal_rate').textContent = (data.marginal_tax_rate * 100).toFixed(1) + '%';
+      document.getElementById('annual_tax_saved').textContent = fmt(data.annual_tax_savings);
+      document.getElementById('verdict_headline').textContent = data.headline;
+      document.getElementById('verdict_reasons').innerHTML = data.reasons.map(r => `<li>${r}</li>`).join('');
+
+      const warnBox = document.getElementById('warnings_box');
+      if (data.warnings.length > 0) {
+        warnBox.classList.remove('hidden');
+        warnBox.innerHTML = data.warnings.map(w => `<div>⚠ ${w}</div>`).join('');
+      } else {
+        warnBox.classList.add('hidden');
+      }
+
+      const [cons, base, opt] = data.scenarios;
+      document.getElementById('base_title').textContent = `${(base.annual_return * 100).toFixed(1)}% Annual Return`;
+      document.getElementById('base_pv_tax').textContent = fmt(base.pv_net_tax_savings);
+      document.getElementById('base_pv_tax').className = `text-2xl font-bold mt-0.5 ${base.pv_net_tax_savings >= 0 ? 'text-teal-700' : 'text-rose-600'}`;
+      document.getElementById('base_pv_edge').textContent = `${base.pv_net_wealth_advantage >= 0 ? '+' : ''}${fmt(base.pv_net_wealth_advantage)}`;
+      document.getElementById('base_pv_edge').className = `text-2xl font-bold mt-0.5 ${base.pv_net_wealth_advantage >= 0 ? 'text-slate-900' : 'text-rose-600'}`;
+      document.getElementById('base_final').textContent = fmt(base.final_srs_balance);
+      document.getElementById('base_exit_tax').textContent = fmt(base.exit_final_tax_liability + base.early_withdrawal_penalty);
+      document.getElementById('base_wht').textContent = base.withholding_rate_applied > 0
+        ? `${(base.withholding_rate_applied * 100).toFixed(0)}% WHT`
+        : 'Resident Staggered';
+
+      document.getElementById('alt_cards').innerHTML = [cons, opt].map(s => {
+        const differs = s.verdict !== base.verdict;
+        return `
+          <div class="rounded-2xl p-4 transition ${differs ? 'bg-amber-50 border-2 border-amber-500 shadow-sm' : 'bg-white border border-slate-200 opacity-85'}">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold ${differs ? 'text-amber-900' : 'text-slate-500'}">${s.name} (${(s.annual_return * 100).toFixed(1)}%)</span>
+              ${differs
+                ? `<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">Verdict: ${s.verdict}</span>`
+                : `<span class="text-[10px] font-medium text-slate-400">Same verdict (${s.verdict})</span>`}
+            </div>
+            <div class="mt-2 flex items-baseline justify-between text-xs">
+              <span class="text-slate-500">PV Tax Savings: <strong class="text-slate-900">${fmt(s.pv_net_tax_savings)}</strong></span>
+              <span class="text-slate-500">Edge: <strong class="${s.pv_net_wealth_advantage >= 0 ? 'text-teal-700' : 'text-rose-600'}">${s.pv_net_wealth_advantage >= 0 ? '+' : ''}${fmt(s.pv_net_wealth_advantage)}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  </script>
+</body>
+</html>
